@@ -70,7 +70,7 @@ Repozitorijum je već napravljen: https://github.com/FotoBumbar/Foto-Bumbar. Ako
 - Fotografije direktno u `portfolio` folderu ulaze u Portfolio galeriju.
 - Podfolderi unutar njih postaju kategorije/albumi po nazivu foldera.
 - Podržano je do dva nivoa podfoldera.
-- Feed se kešira pet minuta. Nove fotografije i izmene zato mogu postati vidljive sa najviše nekoliko minuta zakašnjenja.
+- Vercel kešira javni feed pet minuta. Nove fotografije i izmene zato se obično pojave u roku od pet minuta. Apps Script ne kešira ceo JSON odgovor, da velika galerija ne bi prešla ograničenje veličine Apps Script cache stavke.
 - Redosled fotografija se određuje prema datumu poslednje izmene fajla u Drive-u.
 
 **Napomena:** ovo je automatsko čitanje sadržaja iz Drive-a, a ne automatsko premeštanje ili brisanje originalnih fajlova. Nemoj premeštati fotografije ako želiš da sačuvaš postojeću strukturu albuma.
@@ -82,14 +82,10 @@ const ROOTS = {
   street: '1pvPjWUOMqTVIDB0BsVZDpLg_thPZ6VJr',
   portfolio: '1XyiVjcFPC5jxC0ImQ3ixEzVUuH0ODtLs'
 };
-const CACHE_SECONDS = 300;
 const TOKEN_KEY = 'FOTO_BUMBAR_ADMIN_TOKEN';
 const FEATURED_KEY = 'FOTO_BUMBAR_FEATURED_IDS';
 
 function doGet() {
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get('public-feed-v1');
-  if (cached) return output_(JSON.parse(cached));
   try {
     const street = collectFolder_(ROOTS.street, 'Street');
     const portfolio = collectFolder_(ROOTS.portfolio, 'Portfolio');
@@ -103,7 +99,6 @@ function doGet() {
       featured: featured,
       albums: Array.from(new Set(portfolio.map(x => x.category).filter(Boolean))).sort()
     };
-    cache.put('public-feed-v1', JSON.stringify(result), CACHE_SECONDS);
     return output_(result);
   } catch (err) {
     return output_({ error: true, message: String(err && err.message || err), street: [], portfolio: [], featured: [], albums: [] });
@@ -125,7 +120,6 @@ function doPost(e) {
     const allowed = new Set(street.concat(portfolio).map(x => x.id));
     const ids = body.ids.filter((id, index) => allowed.has(id) && body.ids.indexOf(id) === index).slice(0, 24);
     PropertiesService.getScriptProperties().setProperty(FEATURED_KEY, JSON.stringify(ids));
-    CacheService.getScriptCache().remove('public-feed-v1');
     return output_({ ok: true, featured: ids });
   } catch (err) {
     return output_({ ok: false, error: String(err && err.message || err) });
