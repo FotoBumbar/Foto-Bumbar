@@ -1,68 +1,81 @@
-import { useEffect, useMemo, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Aperture, ArrowDown, ArrowRight, Camera, Instagram, Mail, MapPin, Menu, X, Disc3, Focus, ChevronLeft, ChevronRight, ExternalLink, Film, Sparkles, LockKeyhole } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import { useFeed } from './lib/useFeed.js'
+import { Header } from './components/Header.jsx'
+import { Hero, Statement } from './components/Hero.jsx'
+import { FilmStrip, Showcase } from './components/Showcase.jsx'
+import { About } from './components/About.jsx'
+import { Gallery } from './components/Gallery.jsx'
+import { Services } from './components/Services.jsx'
+import { Albums, AlbumView } from './components/Albums.jsx'
+import { Cameras } from './components/Cameras.jsx'
+import { Contact, Process } from './components/Contact.jsx'
+import { Footer, Lightbox } from './components/Lightbox.jsx'
+import { AdminPanel } from './components/AdminPanel.jsx'
 
-const folders = { street: '1pvPjWUOMqTVIDB0BsVZDpLg_thPZ6VJr', portfolio: '1XyiVjcFPC5jxC0ImQ3ixEzVUuH0ODtLs' }
-const nav = [{label:'Street',href:'#street'},{label:'Portfolio',href:'#portfolio'},{label:'Oprema',href:'#gear'},{label:'O meni',href:'#about'},{label:'Kontakt',href:'#contact'}]
-const fallback = [
-  {id:'p1',name:'Portreti',category:'Portreti',kind:'portfolio',url:'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=1200',thumb:'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=900'},
-  {id:'p2',name:'Ulični kadar',category:'Street',kind:'street',url:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200',thumb:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900'},
-  {id:'p3',name:'Arhitektura',category:'Street',kind:'street',url:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=1200',thumb:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=900'}
-]
+export default function App() {
+  const feed = useFeed()
+  const [viewer, setViewer] = useState(null)
+  const [album, setAlbum] = useState(null)
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [service, setService] = useState('')
 
-function SectionLabel({number,children}) { return <div className="section-label"><span>{number}</span><i/>{children}</div> }
-function CameraArtwork() { return <div className="camera-stage" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="camera-shadow"/><div className="camera-body"><div className="viewfinder"/><div className="hot-shoe"/><div className="camera-top"><span/><span/><span/></div><div className="camera-grip"/><div className="lens-outer"><div className="lens-ring"><div className="lens-glass"><div className="lens-glint"/></div></div></div><div className="camera-mark">FB<span> / 01</span></div></div><div className="camera-caption"><span>ANALOG SOUL</span><span>35 MM · F/1.8</span></div><div className="floating-dial"><Aperture size={22}/></div></div> }
+  const openPhoto = useCallback((list, index) => setViewer({ list, index }), [])
+  const closeViewer = useCallback(() => setViewer(null), [])
+  const changeViewer = useCallback((index) => setViewer((v) => (v ? { ...v, index } : v)), [])
+  const closeAlbum = useCallback(() => setAlbum(null), [])
+  const closeAdmin = useCallback(() => setAdminOpen(false), [])
+  const requestService = useCallback((name) => {
+    setService(name)
+    document.getElementById('kontakt')?.scrollIntoView({ behavior: 'smooth' })
+  }, [])
 
-function App() {
-  const [menuOpen,setMenuOpen] = useState(false)
-  const [feed,setFeed] = useState({street:[],portfolio:[],featured:[],albums:[]})
-  const [loading,setLoading] = useState(true)
-  const [tab,setTab] = useState('Sve')
-  const [lightbox,setLightbox] = useState(null)
-  const [adminOpen,setAdminOpen] = useState(false)
-  const [token,setToken] = useState('')
-  const [adminToken,setAdminToken] = useState('')
-  const [featured,setFeatured] = useState([])
-  const [saving,setSaving] = useState(false)
-  const closeMenu = () => setMenuOpen(false)
+  const total = feed.rawStreet.length + feed.rawPortfolio.length
 
-  async function loadFeed() {
-    try { const r = await fetch('/api/feed'); if(!r.ok) throw new Error('Drive feed nije povezan ili nije dostupan'); const d = await r.json(); if(d.error) throw new Error(d.message || 'Drive feed greška'); setFeed(d); setFeatured(d.featured || []) }
-    catch(e) { console.error(e) } finally { setLoading(false) }
-  }
-  useEffect(()=>{ loadFeed(); const id=setInterval(loadFeed,300000);return()=>clearInterval(id) },[])
-  useEffect(()=>{ const onKey=e=>{if(e.key==='Escape'){setLightbox(null);setAdminOpen(false)} if(e.key==='ArrowRight')setLightbox(v=>move(v,1));if(e.key==='ArrowLeft')setLightbox(v=>move(v,-1))};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[feed])
-  const all = useMemo(()=>[...(feed.street||[]).map(x=>({...x,kind:'street'})),...(feed.portfolio||[]).map(x=>({...x,kind:'portfolio'}))], [feed])
-  const street = feed.street?.length ? feed.street : []
-  const portfolio = feed.portfolio?.length ? feed.portfolio : []
-  const featuredItems = (feed.featured||[]).map(id=>all.find(x=>x.id===id)).filter(Boolean)
-  const portfolioCategories = ['Sve','Portreti','Rođendani','Proslave','Krštenja','Venčanja','Mature','Foto-sesije']
-  const filtered = tab==='Sve' ? portfolio : portfolio.filter(x=>(x.category||x.album||'').toLowerCase().includes(tab.toLowerCase()))
-  const activeList = lightbox?.kind==='street' ? street : portfolio
-  function move(current,dir){if(!current)return null;const list=current.kind==='street'?street:portfolio;if(!list.length)return current;const i=list.findIndex(x=>x.id===current.id);return list[(i+dir+list.length)%list.length]||current}
-  async function saveFeatured(){ if(!adminToken)return;setSaving(true);try{const r=await fetch('/api/featured',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:adminToken,ids:featured})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Greška');await loadFeed();setAdminOpen(false)}catch(e){alert(e.message)}finally{setSaving(false)}}
-  const toggleFeatured=id=>setFeatured(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])
-  const randomStreet = useMemo(()=>[...street].sort(()=>Math.random()-.5).slice(0,8),[street])
-  return <div className="site-shell">
-    <header className="topbar"><a className="brand" href="#top" onClick={closeMenu}><span className="brand-symbol"><Aperture size={22}/></span><span>FOTO <b>BUMBAR</b><small>PHOTOGRAPHY · ZAJEČAR</small></span></a><nav className="desktop-nav">{nav.map(n=><a key={n.href} href={n.href}>{n.label}</a>)}</nav><a className="nav-cta" href="#contact">Zakaži fotografisanje <ArrowRight size={15}/></a><button className="menu-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Otvori meni">{menuOpen?<X/>:<Menu/>}</button></header>
-    <AnimatePresence>{menuOpen&&<motion.nav className="mobile-nav" initial={{opacity:0,y:-12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}}>{nav.map(n=><a key={n.href} href={n.href} onClick={closeMenu}>{n.label}<ArrowRight size={17}/></a>)}</motion.nav>}</AnimatePresence>
-    <main id="top">
-      <section className="hero"><div className="hero-grain"/><div className="hero-copy"><motion.div className="eyebrow" initial={{opacity:0,x:-20}} animate={{opacity:1,x:0}} transition={{duration:.7}}><span className="eyebrow-dot"/> FOTOGRAFIJA SA KARAKTEROM <span>ZAJEČAR · SRBIJA</span></motion.div><motion.h1 initial={{opacity:0,y:28}} animate={{opacity:1,y:0}} transition={{duration:.85,delay:.12}}>Trenuci koji<br/>ostaju <em>zauvek.</em></motion.h1><motion.p className="hero-text" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.8,delay:.25}}>Ljudi, ulice, svetlo i detalji. Beležim trenutke iskreno, sa osećajem za priču koja stoji iza svakog kadra.</motion.p><motion.div className="hero-actions" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.4}}><a className="button button-light" href="#portfolio">Pogledaj radove <ArrowRight size={16}/></a><a className="text-link" href="#about">Upoznaj fotografa <span>↗</span></a></motion.div><div className="hero-foot"><span>01 — 05</span><span>SCROLL TO EXPLORE <ArrowDown size={13}/></span></div></div><CameraArtwork/><div className="hero-side-note">SVAKA FOTKA PRIČA VAŠU PRIČU</div></section>
-      <section className="intro-strip"><span>NE JURIM SAVRŠEN TRENUTAK.</span><p>ČEKAM ONAJ <i>PRAVI.</i></p><span>EST. WITH PASSION · ZAJEČAR</span></section>
-      {featuredItems.length>0&&<section className="featured-section section-pad"><SectionLabel number="00">IZDVOJENO · DAVIDOV IZBOR</SectionLabel><div className="section-heading"><div><h2>Odabrani<br/><em>trenuci.</em></h2></div><p>Fotografije koje izdvajam kao svoj lični izbor.</p></div><div className="photo-grid featured-grid">{featuredItems.map(p=><button className="photo-tile" key={p.id} onClick={()=>setLightbox({...p,kind:p.kind})}><img src={p.thumb||p.url} loading="lazy"/><span>{p.name||p.category||'FOTO BUMBAR'}</span></button>)}</div></section>}<section className="work-section section-pad" id="street"><SectionLabel number="01">AUTORSKI RADOVI · STREET</SectionLabel><div className="section-heading"><div><h2>Ulica ima<br/><em>svoju priču.</em></h2></div><p>Oko 500 autorskih kadrova, svetlo, senke i detalji koji često prođu neprimećeno. Moj pogled na svet — bez scenarija.</p></div>
-        {street.length ? <><div className="photo-grid street-grid">{randomStreet.map((p,i)=><button className={'photo-tile tile-'+(i%4)} key={p.id} onClick={()=>setLightbox({...p,kind:'street'})}><img src={p.thumb||p.url} loading="lazy"/><span>{p.album||'STREET'}</span></button>)}</div><a className="under-link" href="#street-all" onClick={e=>{e.preventDefault();document.getElementById('street-all')?.scrollIntoView({behavior:'smooth'})}}>Otvori celu Street kolekciju <ArrowRight size={16}/></a></> : <div className="gallery-placeholder"><div className="placeholder-mark"><Aperture size={35}/></div><div><span>STREET COLLECTION</span><h3>{loading?'Učitavam fotografije…':'Galerija se povezuje.'}</h3><p>Drive feed nije još povezan. Nakon podešavanja Google Apps Script-a fotografije će se učitati automatski.</p></div><div className="placeholder-count">01 / STREET</div></div>}
-      </section>
-      <section className="portfolio-section section-pad" id="portfolio"><SectionLabel number="02">KOMERCIJALNA FOTOGRAFIJA · PORTFOLIO</SectionLabel><div className="section-heading"><div><h2>Vaši trenuci.<br/><em>Moj objektiv.</em></h2></div><p>Portreti i događaji koje želite da pamtite. Prirodno, nenametljivo i sa pažnjom prema svakom detalju.</p></div><div className="portfolio-tabs">{portfolioCategories.map(t=><button className={tab===t?'selected':''} onClick={()=>setTab(t)} key={t}>{t}</button>)}</div>
-        {filtered.length ? <div className="photo-grid portfolio-grid">{filtered.slice(0,12).map(p=><button className="photo-tile" key={p.id} onClick={()=>setLightbox({...p,kind:'portfolio'})}><img src={p.thumb||p.url} loading="lazy"/><span>{p.category||p.album||'PORTFOLIO'}</span></button>)}</div> : <div className="portfolio-empty"><Camera size={27}/><span>{loading?'UČITAVAM ALBUME…':'PORTFOLIO'}</span><p>Ovde dolaze portreti, rođendani, proslave, krštenja, venčanja, mature i foto-sesije čim povežemo Drive.</p></div>}
-      </section>
-      <section className="work-section section-pad" id="street-all"><SectionLabel number="03">STREET · ARHIVA</SectionLabel><div className="section-heading"><div><h2>Sve što je<br/><em>oko nas.</em></h2></div><p>Kompletna javna kolekcija autorskih fotografija. Novi kadrovi se automatski osvežavaju iz Drive foldera.</p></div>{street.length?<div className="photo-grid archive-grid">{street.map(p=><button className="photo-tile" key={p.id} onClick={()=>setLightbox({...p,kind:'street'})}><img src={p.thumb||p.url} loading="lazy"/><span>{p.album||'STREET'}</span></button>)}</div>:<div className="portfolio-empty"><Film size={26}/><span>STREET ARCHIVE</span><p>Drive folder: Street · automatsko osvežavanje na 5 minuta.</p></div>}</section>
-      <section className="gear-section section-pad" id="gear"><div className="gear-copy"><SectionLabel number="04">IZA OBJEKTIVA</SectionLabel><h2>Mehanika.<br/><em>Magija.</em></h2><p>Volim fotografiju koja ima teksturu, karakter i priču. Od digitalnog senzora do analognog filma — svaki aparat ima svoj način da vidi svet.</p><div className="gear-tags"><span>NIKON D5200</span><span>35 MM F/1.8</span><span>ANALOG SOUL</span></div></div><div className="gear-card"><div className="gear-card-top"><span>CAMERA NOTES / 001</span><Disc3 size={18}/></div><div className="gear-illustration"><div className="film-roll"><div className="film-hole"/><div className="film-label">35<br/><small>MM</small></div></div><div className="lens-stand"><div className="lens-top"/><div className="lens-rings"/><div className="lens-bottom"/></div><div className="gear-glow"/></div><div className="gear-card-bottom"><span>ANALOG PHOTOGRAPHY</span><span>LIGHT · TIME · MEMORY</span></div></div></section>
-      <section className="about-section section-pad" id="about"><SectionLabel number="05">ČOVEK IZA KAMERE</SectionLabel><div className="about-grid"><div className="about-photo-wrap"><div className="about-photo-placeholder">DV<span>.</span></div><small>DAVID VLAJIĆ · FOTO BUMBAR</small></div><div className="about-copy"><h2>Zdravo, ja sam<br/><em>David.</em></h2><p>Fotografija je za mene mnogo više od pritiskanja okidača. To je način da zastanem, primetim ono što drugi možda ne vide i sačuvam osećaj jednog trenutka.</p><p>Volim autentičnost, prirodno svetlo i fotografije koje ne moraju mnogo da objašnjavaju. Bilo da je u pitanju ulica, portret ili važan porodični događaj — cilj mi je da zabeležim priču, a ne samo prizor.</p><div className="about-signature">David Vlajić <span>— fotograf</span></div></div></div></section>
-      <section className="contact-section section-pad" id="contact"><SectionLabel number="06">HAJDE DA ZABELEŽIMO NEŠTO</SectionLabel><div className="contact-grid"><div><h2>Svaka priča<br/>počinje <em>jednim</em><br/><em>javljanjem.</em></h2><p>Piši mi o ideji, datumu ili događaju. Dogovorićemo detalje i pronaći pravi način da tvoj trenutak ostane sačuvan.</p><a className="button button-light" href="mailto:foto.d.bumbar@gmail.com?subject=Upit%20za%20fotografisanje">Pošalji upit <ArrowRight size={16}/></a></div><div className="contact-details"><a href="mailto:foto.d.bumbar@gmail.com"><Mail/><span><small>EMAIL</small>foto.d.bumbar@gmail.com</span><ArrowRight/></a><a href="https://instagram.com/foto.bumbar" target="_blank" rel="noreferrer"><Instagram/><span><small>INSTAGRAM</small>@foto.bumbar</span><ArrowRight/></a><a href="https://www.google.com/maps/search/?api=1&query=Zaje%C4%8Dar%2C+Serbia" target="_blank" rel="noreferrer"><MapPin/><span><small>LOKACIJA</small>Zaječar, Srbija<br/><small>Otvori mapu i navigaciju</small></span><ExternalLink/></a><div className="contact-detail"><Focus/><span><small>CENE I REZERVACIJE</small>Na upit — javi se za ponudu i slobodne termine.</span></div></div></div></section>
-    </main>
-    <footer className="footer"><a className="brand" href="#top"><span className="brand-symbol"><Aperture size={21}/></span><span>FOTO <b>BUMBAR</b><small>PHOTOGRAPHY</small></span></a><span>© {new Date().getFullYear()} FOTO BUMBAR · DAVID VLAJIĆ</span><button className="admin-trigger" onClick={()=>setAdminOpen(true)} title="Administracija"><LockKeyhole size={13}/></button><a href="#top">NA VRH ↑</a></footer>
-    <AnimatePresence>{lightbox&&<motion.div className="lightbox" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setLightbox(null)}><button className="lightbox-close" onClick={()=>setLightbox(null)}><X/></button><button className="lightbox-prev" onClick={e=>{e.stopPropagation();setLightbox(v=>move(v,-1))}}><ChevronLeft/></button><img src={lightbox.url||lightbox.thumb} onClick={e=>e.stopPropagation()}/><button className="lightbox-next" onClick={e=>{e.stopPropagation();setLightbox(v=>move(v,1))}}><ChevronRight/></button><span>{lightbox.name||lightbox.category||'FOTO BUMBAR'}</span></motion.div>}</AnimatePresence>
-    <AnimatePresence>{adminOpen&&<motion.div className="admin-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}><div className="admin-box"><button className="admin-close" onClick={()=>setAdminOpen(false)}><X/></button><LockKeyhole/><h3>Uređivanje naslovne</h3><p>Privatni pristup. Unesi administratorski token koji je podešen u Google Apps Script-u.</p><input type="password" placeholder="Admin token" value={adminToken} onChange={e=>setAdminToken(e.target.value)}/><div className="admin-photo-list">{all.map(p=><button key={p.id} className={featured.includes(p.id)?'chosen':''} onClick={()=>toggleFeatured(p.id)}><img src={p.thumb||p.url}/><span>{p.name||p.category||p.id}</span><b>{featured.includes(p.id)?'IZDVOJENA':'+'}</b></button>)}</div><button className="button button-light" disabled={saving||!all.length||!adminToken} onClick={saveFeatured}>{saving?'ČUVAM…':'Sačuvaj izbor'}</button></div></motion.div>}</AnimatePresence>
-  </div>
+  return (
+    <>
+      <a className="skip-link" href="#street">Preskoči na galeriju</a>
+      <Header />
+      <main>
+        <Hero />
+        <Statement />
+        <FilmStrip photos={feed.highlights} loading={feed.loading} />
+        <About count={total} />
+        <Showcase photos={feed.highlights} onOpen={openPhoto} />
+        <Gallery
+          id="street"
+          eyebrow="Autorski radovi · Street"
+          title={<>Ulica ima <em>svoju priču.</em></>}
+          text="Svetlo, senke i detalji koji često prođu neprimećeno. Moj pogled na svet — bez scenarija."
+          photos={feed.street}
+          albums={feed.subAlbums.street}
+          loading={feed.loading}
+          error={feed.error}
+          onOpen={openPhoto}
+        />
+        <Services photos={feed.portfolio} onRequest={requestService} />
+        <Gallery
+          id="portfolio"
+          tone="light"
+          eyebrow="Portfolio"
+          title={<>Ljudi, slavlja <em>i emocije.</em></>}
+          text="Portreti, rođendani, proslave, krštenja i mature. Prirodno, nenametljivo i sa pažnjom prema svakom detalju."
+          photos={feed.portfolio}
+          albums={feed.subAlbums.portfolio}
+          loading={feed.loading}
+          error={feed.error}
+          onOpen={openPhoto}
+        />
+        <Albums albums={feed.albums} onOpenAlbum={setAlbum} />
+        <Cameras />
+        <Process />
+        <Contact service={service} setService={setService} />
+      </main>
+      <Footer onAdmin={() => setAdminOpen(true)} updatedAt={feed.updatedAt} />
+
+      <AnimatePresence>{album && <AlbumView key="album" album={album} onClose={closeAlbum} onOpen={openPhoto} />}</AnimatePresence>
+      <AnimatePresence>{viewer && <Lightbox key="lightbox" viewer={viewer} onClose={closeViewer} onChange={changeViewer} />}</AnimatePresence>
+      <AnimatePresence>{adminOpen && <AdminPanel key="admin" feed={feed} onClose={closeAdmin} />}</AnimatePresence>
+    </>
+  )
 }
-export default App
