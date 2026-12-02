@@ -27,7 +27,7 @@ function App() {
   const closeMenu = () => setMenuOpen(false)
 
   async function loadFeed() {
-    try { const r = await fetch('/api/feed?t=' + Date.now()); if(!r.ok) throw new Error('Drive feed nije povezan ili nije dostupan'); const d = await r.json(); if(d.error) throw new Error(d.message || 'Drive feed greška'); setFeed(d); setFeatured(d.featured || []) }
+    try { const r = await fetch('/api/feed'); if(!r.ok) throw new Error('Drive feed nije povezan ili nije dostupan'); const d = await r.json(); if(d.error) throw new Error(d.message || 'Drive feed greška'); setFeed(d); setFeatured(d.featured || []) }
     catch(e) { console.error(e) } finally { setLoading(false) }
   }
   useEffect(()=>{ loadFeed(); const id=setInterval(loadFeed,300000);return()=>clearInterval(id) },[])
