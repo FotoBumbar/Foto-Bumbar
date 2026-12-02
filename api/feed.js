@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: true, message: 'Method not allowed' });
   }
-  const endpoint = process.env.DRIVE_FEED_URL;
+  const endpoint = process.env.DRIVE_FEED_URL || process.env.VITE_DRIVE_FEED_URL;
   if (!endpoint) return res.status(503).json({ error: true, message: 'Drive feed još nije konfigurisan.' });
   try {
     const upstream = await fetch(endpoint, { redirect: 'follow', headers: { Accept: 'application/json' } });

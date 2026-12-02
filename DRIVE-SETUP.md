@@ -53,8 +53,9 @@ Web aplikacija mora biti dostupna javno da bi Vercel serverless funkcije mogle d
 Kada Vercel projekat `foto-bumbar` bude napravljen:
 1. Otvori **Vercel → foto-bumbar → Settings → Environment Variables**.
 2. Dodaj promenljivu:
-   - **Name:** `VITE_DRIVE_FEED_URL`
+   - **Name:** `DRIVE_FEED_URL` (preporučeno; radi i ranije ime `VITE_DRIVE_FEED_URL`)
    - **Value:** Web app URL iz Koraka 4.
+   - Ovu vrednost čitaju samo serverske funkcije `api/feed.js` i `api/featured.js`; browser je nikad ne poziva direktno.
 3. Uključi Production, Preview i Development okruženja.
 4. Sačuvaj i pokreni novi deployment.
 
