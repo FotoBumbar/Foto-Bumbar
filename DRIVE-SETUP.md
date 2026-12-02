@@ -46,7 +46,7 @@ Ovaj token služi za autorizaciju izmene liste istaknutih fotografija.
 5. Klikni **Deploy** i odobri Google dozvole za pristup Drive-u.
 6. Kopiraj Web app URL koji se završava sa `/exec`.
 
-Web aplikacija mora biti dostupna javno da bi sajt mogao da učita galerije. Javni GET prikazuje samo nazive i linkove ka slikama iz ova dva foldera. POST za uređivanje istaknutih fotografija zahteva administratorski token.
+Web aplikacija mora biti dostupna javno da bi Vercel serverless funkcije mogle da učitaju galerije. Javni GET prikazuje samo nazive i linkove ka slikama iz ova dva foldera. POST za uređivanje istaknutih fotografija zahteva administratorski token. Browser ne poziva Apps Script direktno: Vercel API posreduje u oba zahteva.
 
 ## Korak 5 — poveži feed sa Vercel sajtom
 
@@ -59,6 +59,10 @@ Kada Vercel projekat `foto-bumbar` bude napravljen:
 4. Sačuvaj i pokreni novi deployment.
 
 Nemoj praviti promenljivu za administratorski token u frontend promenljivama koje počinju sa `VITE_` — takve vrednosti postaju javne u browseru.
+
+## Vercel projekat — važno
+
+Repozitorijum je već napravljen: https://github.com/FotoBumbar/Foto-Bumbar. Ako Vercel automatsko kreiranje projekta ne uspe zbog dozvole, u Vercel dashboard-u izaberi **Add New → Project**, uvezi `FotoBumbar/Foto-Bumbar`, postavi Framework Preset na **Vite**, Build Command na `npm run build`, Output Directory na `dist`, pa Deploy. Ovo pravi zaseban projekat `foto-bumbar`; ne biraj `anciidaca`.
 
 ## Albumi i automatsko osvežavanje
 
