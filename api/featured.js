@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
-  const endpoint = process.env.DRIVE_FEED_URL;
+  const endpoint = process.env.DRIVE_FEED_URL || process.env.VITE_DRIVE_FEED_URL;
   if (!endpoint) return res.status(503).json({ ok: false, error: 'Drive feed još nije konfigurisan.' });
   const { token, ids } = req.body || {};
   if (typeof token !== 'string' || token.length < 16 || !Array.isArray(ids) || ids.length > 24 || ids.some(id => typeof id !== 'string' || id.length > 200)) {
